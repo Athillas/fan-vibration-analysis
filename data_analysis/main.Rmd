@@ -1,0 +1,181 @@
+---
+title: "main"
+output: html_document
+---
+
+```{r}
+knitr::opts_chunk$set(ECHO = F)
+
+library("PerformanceAnalytics")
+library("plot3D")
+library("dplyr")
+library("plotly")
+library("ggplot2")
+library("tidyverse")
+library("hrbrthemes")
+library("viridis")
+```
+
+```{r}
+#df_on <- read.csv("session_20261217_122533_accel.csv")
+df_on <- read.csv("session_20261217_122041_accel_acc.csv")
+df_off <- read.csv("session_20261217_124652_accel.csv")
+df_anom <- read.csv("session_20261217_132137_accel_anom.csv")
+
+df_off$rms = sqrt((df_off$ax^2 + df_off$ay^2 + df_off$az^2) / 3)
+#df_off[,3:ncol(df_off)] <- scale(df_off[, 3:ncol(df_off)])
+
+df_on$rms = sqrt((df_on$ax^2 + df_on$ay^2 + df_on$az^2) / 3)
+#df_on[,3:ncol(df_on)] <- scale(df_on[, 3:ncol(df_on)])
+
+df_anom$rms = sqrt((df_anom$ax^2 + df_anom$ay^2 + df_anom$az^2) / 3)
+
+```
+
+```{r}
+summary(df_off)
+summary(df_on)
+summary(df_anom)
+```
+
+```{r}
+chart.Correlation(df_off[, 3:5], histogram=T, pch="+")
+chart.Correlation(df_on[, 3:5], histogram=T, pch="+")
+chart.Correlation(df_anom[, 3:5], histogram=T, pch="+")
+```
+
+
+```{r}
+p1 <- plot_ly(df_on, x = ~df_on$ax, y = ~df_on$ay, z = ~df_on$az, type = "scatter3d", mode = "markers",
+                  marker = list(size = 3, color = ~rms)) |>
+  layout(title = "3D Scatter Plot",
+         scene = list(xaxis = list(title = "raw AX"),
+                      yaxis = list(title = "raw AY"),
+                      zaxis = list(title = "raw AZ", backgroundcolor = "rgb(230, 230,230)",
+                                   gridcolor = "rgb(255, 255, 255)",
+                                   showbackground = TRUE)))
+
+# Display the 3D scatter plot
+p1
+```
+
+```{r}
+p2 <- plot_ly(df_off, x = ~df_off$ax, y = ~df_off$ay, z = ~df_off$az, type = "scatter3d", mode = "markers",
+                  marker = list(size = 3, color = ~rms)) |>
+  layout(title = "3D Scatter Plot",
+         scene = list(xaxis = list(title = "raw AX"),
+                      yaxis = list(title = "raw AY"),
+                      zaxis = list(title = "raw AZ", backgroundcolor = "rgb(230, 230,230)",
+                                   gridcolor = "rgb(255, 255, 255)",
+                                   showbackground = TRUE)))
+
+# Display the 3D scatter plot
+p2
+```
+
+
+```{r}
+p3 <- plot_ly(df_anom, x = ~ax, y = ~ay, z = ~az, type = "scatter3d", mode = "markers",
+                  marker = list(size = 3, color = ~rms)) |>
+  layout(title = "Anomaly",
+         scene = list(xaxis = list(title = "raw AX"),
+                      yaxis = list(title = "raw AY"),
+                      zaxis = list(title = "raw AZ", backgroundcolor = "rgb(230, 230,230)",
+                                   gridcolor = "rgb(255, 255, 255)",
+                                   showbackground = TRUE)))
+
+# Display the 3D scatter plot
+p3
+```
+
+```{r}
+df_rms_off <- df_off %>%
+  mutate(group = (row_number() - 1) %/% 10) %>%
+  group_by(group) %>%
+  summarise(
+    rms = sqrt(mean((ax - mean(ax))^2 + (ay - mean(ay))^2 + (az - mean(az))^2, na.rm = TRUE)),
+    .groups = "drop"
+  )
+
+df_rms_on <- df_on %>%
+  mutate(group = (row_number() - 1) %/% 10) %>%
+  group_by(group) %>%
+  summarise(
+    rms = sqrt(mean((ax - mean(ax))^2 + (ay - mean(ay))^2 + (az - mean(az))^2, na.rm = TRUE)),
+    .groups = "drop"
+  )
+
+df_rms_anom <- df_anom %>%
+  mutate(group = (row_number() - 1) %/% 10) %>%
+  group_by(group) %>%
+  summarise(
+    rms = sqrt(mean((ax - mean(ax))^2 + (ay - mean(ay))^2 + (az - mean(az))^2, na.rm = TRUE)),
+    .groups = "drop"
+  )
+
+```
+
+```{r}
+ggplot(df_rms_off, aes(x=group, y=rms)) + 
+    geom_point()
+ggplot(df_rms_on, aes(x=group, y=rms)) + 
+    geom_point()
+ggplot(df_rms_anom, aes(x=group, y=rms)) + 
+    geom_point()
+```
+
+```{r}
+df_rms_off %>%
+  ggplot( aes(x = "rms", y=rms)) +
+    geom_boxplot() +
+    scale_fill_viridis(discrete = TRUE, alpha=0.6) +
+    geom_jitter(color="black", size=0.4, alpha=0.9) +
+    theme_ipsum() +
+    theme(
+      legend.position="none",
+      plot.title = element_text(size=11)
+    ) +
+    ggtitle("Off") +
+    xlab("")
+
+df_rms_on %>%
+  ggplot( aes(x = "rms", y=rms)) +
+    geom_boxplot() +
+    scale_fill_viridis(discrete = TRUE, alpha=0.6) +
+    geom_jitter(color="black", size=0.4, alpha=0.9) +
+    theme_ipsum() +
+    theme(
+      legend.position="none",
+      plot.title = element_text(size=11)
+    ) +
+    ggtitle("On") +
+    xlab("")
+
+df_rms_anom %>%
+  ggplot( aes(x = "rms", y=rms)) +
+    geom_boxplot() +
+    scale_fill_viridis(discrete = TRUE, alpha=0.6) +
+    geom_jitter(color="black", size=0.4, alpha=0.9) +
+    theme_ipsum() +
+    theme(
+      legend.position="none",
+      plot.title = element_text(size=11)
+    ) +
+    ggtitle("Anom") +
+    xlab("")
+```
+
+```{r}
+print("On:")
+mean(df_rms_on$rms)
+print("Off:")
+mean(df_rms_off$rms)
+print("Anomaly:")
+mean(df_rms_anom$rms)
+```
+
+```{r}
+sd(df_rms_on$rms)
+sd(df_rms_off$rms)
+sd(df_rms_anom$rms)
+```
